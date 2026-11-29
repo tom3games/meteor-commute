@@ -152,6 +152,7 @@ document.body.classList.toggle('is-touch', touchMode)
 function applyLang() {
   document.documentElement.lang = lang
   for (const el of document.querySelectorAll('[data-t]')) { const v = t(el.dataset.t); if (typeof v === 'string') el.textContent = v }
+  $('btnHow').setAttribute('aria-label', t('how'))
   $('howList').innerHTML = t('howItems').map((s, i) => `<li data-n="${lang === 'ja' ? '一二三'[i] + '、' : (i + 1) + '.'}"><span>${s}</span></li>`).join('')
   $('howKeys').textContent = touchMode ? '' : t('keysPc')
   $('btnMute').textContent = Snd.muted ? t('muteOff') : t('muteOn')
