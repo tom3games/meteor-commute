@@ -415,7 +415,7 @@ await t('通しの遊び（CPU に操作させて家 → 駅 → 会社）: 駅�
     return { ev: [...new Set(ev)], mode: M.mode, v: window.__lastVerdict }
   })
   await p.waitForTimeout(600)
-  const ui = await p.evaluate(() => ({ again: document.getElementById('btnAgain').textContent, save: document.getElementById('btnSave').textContent, post: document.getElementById('btnPost').href, support: (document.getElementById('tmSupport') || {}).textContent, slip: document.getElementById('slip').width }))
+  const ui = await p.evaluate(() => ({ again: document.getElementById('btnAgain').textContent, save: !document.getElementById('btnSave') && document.getElementById('btnTitle').getAttribute('aria-label') === 'タイトルへ', post: document.getElementById('btnPost').href, support: (document.getElementById('tmSupport') || {}).textContent, slip: document.getElementById('slip').width }))
   await p.screenshot({ path: ROOT + '/shots/v_result.png' })
   expect(r.mode === 'result' && r.ev.includes('station') && r.ev.includes('arrive') && r.v && ['早出', '受理', '却下'].includes(r.v.stamp) && ui.again && ui.save && /intent\/tweet/.test(ui.post) && ui.support === '作者に缶コーヒーをおごる' && ui.slip === 1080, JSON.stringify({ r, ui })); return { status: r.v.status, stamp: r.v.stamp, near: r.v.near, hits: r.v.hits }
 })

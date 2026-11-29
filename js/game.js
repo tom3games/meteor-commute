@@ -59,7 +59,7 @@ const T = {
     keysPc: 'PC: WASD・矢印で移動　クリックでワイヤー（E は前の上へ自動）　Space ジャンプ　ドラッグで見回す',
     credit: '音・人物: Kenney, rubberduck, poinl, Almitory, WuxiaScrub, KayKit ほか（CC0）。詳しくは CREDITS.md',
     toStation: '駅まで', toOffice: '会社まで', left: m => `あと${m}分`, lateBy: m => `${m}分遅刻`, nineNow: '9:00',
-    again: 'もう一回', save: '画像を保存', post: 'Xでポスト', toTitle: 'タイトル',
+    again: 'もう一回', homeA: 'タイトルへ', post: 'Xでポスト', toTitle: 'タイトル',
     pause: '休憩', paused: '一時停止', resume: '戻る', quit: '帰る（やめる）', jump: '跳ぶ', tooFar: '届かない', burning: '燃えてて掛からん',
     near: 'ギリギリ！', nearBig: '紙一重！', nearRoll: 'セーフ！', chain: n => `${n}連続`,
     hint1: '<small>こつ</small>ビルをタッチするとワイヤーが出る', hint1Pc: '<small>こつ</small>ビルをクリック（か E）でワイヤー',
@@ -108,7 +108,7 @@ const T = {
     keysPc: 'PC: WASD / arrows move · click to wire (E auto-aims) · Space jump · drag to look',
     credit: 'Sounds and characters: Kenney, rubberduck, poinl, Almitory, WuxiaScrub, KayKit and others (CC0). See CREDITS.md',
     toStation: 'Station', toOffice: 'Office', left: m => `${m} min left`, lateBy: m => `${m} min late`, nineNow: '9:00',
-    again: 'Again', save: 'Save image', post: 'Post on X', toTitle: 'Title',
+    again: 'Again', homeA: 'Title', post: 'Post on X', toTitle: 'Title',
     pause: 'Pause', paused: 'Paused', resume: 'Back', quit: 'Go home (quit)', jump: 'Jump', tooFar: 'Too far', burning: 'On fire, no grip',
     near: 'CLOSE CALL!', nearBig: 'BY A HAIR!', nearRoll: 'SAFE!', chain: n => `x${n} chain`,
     hint1: '<small>Tip</small>Tap a building to shoot a wire', hint1Pc: '<small>Tip</small>Click a building (or E) to wire',
@@ -155,6 +155,7 @@ function applyLang() {
   $('howList').innerHTML = t('howItems').map((s, i) => `<li data-n="${lang === 'ja' ? '一二三'[i] + '、' : (i + 1) + '.'}"><span>${s}</span></li>`).join('')
   $('howKeys').textContent = touchMode ? '' : t('keysPc')
   $('btnMute').textContent = Snd.muted ? t('muteOff') : t('muteOn')
+  $('btnTitle').setAttribute('aria-label', t('homeA')); $('btnPost').setAttribute('aria-label', t('post'))
   $('newsText').textContent = t('news').join('　／　')
   signs && signs.redraw()
   shopSigns && shopSigns.redraw()
@@ -822,7 +823,6 @@ function showArrestResult(v, L, ja) {
   if (window.TM) TM.end(0, false)
 }
 $('btnPost').addEventListener('click', () => { if (window.TM) TM.share('x') })
-$('btnSave').onclick = () => { if (window.TM) TM.share('save'); $('slip').toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'meteor-commute.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000) }) }
 $('btnStart').onclick = () => startRun()
 $('btnAgain').onclick = () => startRun()
 $('btnTitle').onclick = () => toTitle()
