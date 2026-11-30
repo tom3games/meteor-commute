@@ -186,5 +186,5 @@ body.chased #redflash{opacity:1!important;background:radial-gradient(ellipse at 
 .tm-adlift #result{padding-top:max(54px,calc(env(safe-area-inset-top) + 48px))}
 .result-actions{flex-wrap:nowrap;gap:10px;align-items:stretch}
 .result-actions .go{min-width:0;flex:1}
-.xBtn{flex:none;aspect-ratio:1;display:grid;place-items:center;background:#000;border:1px solid rgba(255,255,255,.35);border-radius:6px}
+.xBtn{flex:none;width:54px;aspect-ratio:1;display:grid;place-items:center;background:#000;border:1px solid rgba(255,255,255,.35);border-radius:6px}
 .xBtn svg{width:24px;height:24px}

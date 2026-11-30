@@ -156,7 +156,7 @@ function applyLang() {
   $('howList').innerHTML = t('howItems').map((s, i) => `<li data-n="${lang === 'ja' ? '一二三'[i] + '、' : (i + 1) + '.'}"><span>${s}</span></li>`).join('')
   $('howKeys').textContent = touchMode ? '' : t('keysPc')
   $('btnMute').textContent = Snd.muted ? t('muteOff') : t('muteOn')
-  $('btnTitle').setAttribute('aria-label', t('homeA')); $('btnPost').setAttribute('aria-label', t('post'))
+  $('btnPost').setAttribute('aria-label', t('post'))
   $('newsText').textContent = t('news').join('　／　')
   signs && signs.redraw()
   shopSigns && shopSigns.redraw()
@@ -826,7 +826,6 @@ function showArrestResult(v, L, ja) {
 $('btnPost').addEventListener('click', () => { if (window.TM) TM.share('x') })
 $('btnStart').onclick = () => startRun()
 $('btnAgain').onclick = () => startRun()
-$('btnTitle').onclick = () => toTitle()
 $('btnHow').onclick = () => { Snd.init(); show('how') }
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => show('title')
 $('btnLang').onclick = () => { lang = lang === 'ja' ? 'en' : 'ja'; store.set('met.lang', lang); applyLang() }
