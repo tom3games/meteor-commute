@@ -1,9 +1,9 @@
 // 結果の紙（遅刻届・出勤記録・臨時休業のお知らせ）を 1080x1350 の canvas に描く。保存して SNS に貼れる
 const W = 1080, H = 1350
 const INK = '#1b2233', RED = '#c8321e', PAPER = '#f7f4ec', LINE = '#c9c1ad'
-const F = { title: '"M PLUS 1p", "BIZ UDPGothic", sans-serif', hand: '600 1px "Klee One", "Hiragino Maru Gothic ProN", sans-serif', sans: '"BIZ UDPGothic", "Hiragino Sans", sans-serif' }
+const F = { title: '"M PLUS 1p", "BIZ UDPGothic", "Gothic A1", sans-serif', hand: '600 1px "Klee One", "Gaegu", "Hiragino Maru Gothic ProN", sans-serif', sans: '"BIZ UDPGothic", "Gothic A1", "Hiragino Sans", sans-serif' }
 const font = (px, fam, w = '') => `${w || (fam === F.title ? '900' : '')} ${px}px ${fam}`.trim()
-const hand = px => `600 ${px}px "Klee One", "Hiragino Maru Gothic ProN", sans-serif`
+const hand = px => `600 ${px}px "Klee One", "Gaegu", "Hiragino Maru Gothic ProN", sans-serif`
 
 function fitText(x, s, maxW, px, fam, w = '') { let p = px; x.font = font(p, fam, w); while (x.measureText(s).width > maxW && p > 12) { p -= 2; x.font = font(p, fam, w) } return p }
 
@@ -56,7 +56,7 @@ export function drawCard(cv, d) {
     // 手書きの言い訳（チェック欄にしない）。書き直した跡のように行ごとに少しずれる
     const s = (i ? '' : '') + it.text + (it.n > 1 ? d.lab.times(it.n) : '')
     x.save(); x.translate(L + 190 + (i % 2) * 6, yy); x.rotate((i % 2 ? 0.012 : -0.008))
-    x.fillStyle = INK; fitText(x, s, R - L - 200, 32, '"Klee One", sans-serif', '600'); x.fillText(s, 0, 0)
+    x.fillStyle = INK; fitText(x, s, R - L - 200, 32, '"Klee One", "Gaegu", sans-serif', '600'); x.fillText(s, 0, 0)
     x.restore()
   }
   // 回避の記録（小さく3つ）

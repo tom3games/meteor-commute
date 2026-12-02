@@ -243,7 +243,7 @@ export class NewsHeli {
     for (const s of [-1, 1]) { const sk = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 3.6), blue); sk.position.set(s * 1.1, -1.55, 0.2); g.add(sk) }
     // 社名の板（NEWS の文字）
     const c = document.createElement('canvas'); c.width = 256; c.height = 64
-    const x = c.getContext('2d'); x.fillStyle = '#1d4f9c'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#fff'; x.font = 'bold 44px "BIZ UDPGothic", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('HOSHI NEWS', 128, 34)
+    const x = c.getContext('2d'); x.fillStyle = '#1d4f9c'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#fff'; x.font = 'bold 44px "BIZ UDPGothic", "Gothic A1", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('HOSHI NEWS', 128, 34)
     const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace
     for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.55), new THREE.MeshBasicMaterial({ map: tx })); p.position.set(s * 1.62, -0.1, -0.2); p.rotation.y = s * Math.PI / 2; g.add(p) }
     this.rotor = new THREE.Group(); this.rotor.position.y = 1.6; g.add(this.rotor)

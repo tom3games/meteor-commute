@@ -12,7 +12,7 @@ import { play } from './tools/sim.mjs'
 const ROOT = import.meta.dirname
 execFileSync(process.execPath, ['tools/build.mjs'], { cwd: ROOT, stdio: 'inherit' })   // 公開するのは1つにまとめた dist/game.js。先に作り直す
 mkdirSync(ROOT + '/shots', { recursive: true })
-const PORT = 6741
+const PORT = Number(process.env.VPORT || 6741)
 const server = spawn(process.execPath, ['server.mjs'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT) } })
 await new Promise(r => setTimeout(r, 400))
 const URL0 = `http://localhost:${PORT}/`
@@ -214,7 +214,7 @@ await t('og.png は 1200x630', () => { const b = readFileSync(ROOT + '/og.png');
 
 // ---------------------------------------------------------------- 画面（Chromium）
 const GL = ['--use-angle=metal', '--enable-unsafe-swiftshader']
-async function open(browser, opts = {}) {
+async function open(browser, opts = {}, qs = '') {
   const ctx = await browser.newContext({ locale: 'ja-JP', viewport: { width: 390, height: 844 }, ...opts })
   await muteContext(ctx)
   await ctx.addInitScript(() => { try { localStorage.clear() } catch (e) {} })
@@ -222,7 +222,7 @@ async function open(browser, opts = {}) {
   p.on('pageerror', e => p.errs.push('pageerror ' + e.message))
   p.on('console', m => { if (m.type() === 'error' && !/GL Driver|WebGL|GPU stall/.test(m.text())) p.errs.push('console ' + m.text()) })
   p.on('requestfailed', r => { if (!/fonts\.(googleapis|gstatic)/.test(r.url())) p.errs.push('reqfail ' + r.url()) })
-  await p.goto(URL0); await p.waitForFunction(() => window.__meteorReady, null, { timeout: 60000 })
+  await p.goto(URL0 + qs); await p.waitForFunction(() => window.__meteorReady, null, { timeout: 60000 })
   return p
 }
 const overflow = p => p.evaluate(() => {
@@ -448,34 +448,51 @@ await t('音: 鳴らした回数は数えられ、実際には無音（Chromium�
   const r = await p.evaluate(() => ({ played: Object.keys(Snd.played).length, mute: window.__muteOk() }))
   expect(r.played > 3 && r.mute, JSON.stringify(r)); return r
 })
-for (const [W, H] of [[360, 640], [390, 844], [430, 932]]) {
-  const q = await open(cb, { viewport: { width: W, height: H }, hasTouch: true, isMobile: true })
+async function sizeWalk(br, W, H, qs = '', extra = {}) {
+  const ko = /lang=ko/.test(qs), tag = ko ? 'ko_' : '', seen = []
+  const q = await open(br, { viewport: { width: W, height: H }, hasTouch: true, isMobile: true, ...extra }, qs)
   const shots = {}
   for (const name of ['title', 'how', 'play', 'pause', 'result']) {
     await q.evaluate(n => {
       const M = meteor
       if (n === 'title') M.toTitle()
       if (n === 'how') document.getElementById('btnHow').click()
-      if (n === 'play') { M.start(7); M.dbg.say('<small>部長から着信</small>あと2分や。どこにおる', 3) }
+      if (n === 'play') { M.start(7); M.dbg.say(document.documentElement.lang === 'ko' ? MCKO_DICT['<small>部長から着信</small>'] + MCKO_DICT['あと2分や。どこにおる'] : '<small>部長から着信</small>あと2分や。どこにおる', 3) }
       if (n === 'pause') document.getElementById('btnPause').click()
       if (n === 'result') { document.getElementById('btnResume').click(); M.run.arrived = 9 * 3600 + 130; M.showResult() }
     }, name)
     await q.waitForTimeout(name === 'play' ? 900 : 350)
     const f = await fit(q), o = await overflow(q)
-    shots[name] = { f, o }
-    await q.screenshot({ path: `${ROOT}/shots/fit_${W}x${H}_${name}.png` })
+    shots[name] = { f, o }; if (ko) seen.push(await q.evaluate(() => document.body.innerText))
+    await q.screenshot({ path: `${ROOT}/shots/fit_${tag}${W}x${H}_${name}.png` })
   }
   await t(`${W}x${H}: 全画面が一画面に収まり（スクロールなし・ボタンが画面内）・HUD が重ならず・横にはみ出さない・エラーなし`, async () => {
     const bad = Object.entries(shots).filter(([, v]) => v.f.over.length || v.o.bad.length || v.o.sw > v.o.W).map(([k, v]) => k + JSON.stringify([v.f.over, v.o.bad]))
     expect(!bad.length && !q.errs.length, bad.join(' ') + q.errs.join('|')); return true
   })
+  if (ko) await t(`韓国語 ${W}x${H}: 全画面（タイトル・遊び方・遊ぶ画面・出勤記録・X の文）にかな・漢字・「」が残らない`, async () => {
+    seen.push(await q.evaluate(() => decodeURIComponent(document.getElementById('btnPost').href || '') + ' ' + document.getElementById('btnLang').textContent))
+    const bad = seen.filter(x => /[ぁ-んァ-ヶ一-龠「」]/.test(x)).map(x => x.match(/.{0,20}[ぁ-んァ-ヶ一-龠「」].{0,20}/)[0]); expect(!bad.length && /[가-힣]/.test(seen.join('')), bad.join(' / '))
+  })
   await q.context().close()
 }
+for (const [W, H] of [[360, 640], [390, 844], [430, 932]]) await sizeWalk(cb, W, H)
+await sizeWalk(cb, 360, 640, '?lang=ko')
+await t('韓国語: ?lang=ko で全部の文が韓国語（辞書に抜けなし）・言語ボタンで3つから選べる・外を押すと閉じる', async () => {
+  const b = await open(cb, { locale: 'ko-KR' })
+  const k1 = await b.evaluate(() => { const bad = []; const w = (o, p) => { if (typeof o === 'string') { if (/[ぁ-んァ-ヶ一-龠「」]/.test(o)) bad.push(p + ':' + o) } else if (typeof o === 'function') { try { const r = o(1, 2, 'x'); if (typeof r === 'string' && /[ぁ-んァ-ヶ一-龠「」]/.test(r)) bad.push(p + ':' + r) } catch (e) {} } else if (o && typeof o === 'object') for (const k in o) w(o[k], p + '.' + k) }; w(meteor.T.ko, 'ko'); return [document.documentElement.lang, document.getElementById('btnLang').textContent, bad] })
+  const seq = []; for (const l of ['ja', 'en', 'ko']) { await b.click('#btnLang'); const op = await b.evaluate(() => !document.querySelector('#langMenu').hidden); await b.click(`#langMenu [data-l="${l}"]`); seq.push(await b.evaluate(() => document.documentElement.lang) + (op ? '' : '-menu-not-open')) }
+  await b.click('#btnLang'); { const r = await b.evaluate(() => { const e = document.querySelector('#btnStart').getBoundingClientRect(); return { x: e.left + e.width / 2, y: e.top + e.height / 2 } }); await b.mouse.click(r.x, r.y) } const closed = await b.evaluate(() => [document.querySelector('#langMenu').hidden, document.getElementById('btnStart').offsetParent !== null]); if (!closed[0] || !closed[1]) seq.push('outside-tap:' + closed)
+  await b.click('#btnLang'); await b.waitForTimeout(100); await b.screenshot({ path: ROOT + '/shots/v-langmenu.png' })
+  await b.context().close()
+  expect(k1[0] === 'ko' && k1[1] === '한국' && !k1[2].length && seq.join() === 'ja,en,ko', JSON.stringify({ k1, seq })); return { seq }
+})
 await t('エラーが出ていない（通しのあと）', async () => { expect(p.errs.length === 0, p.errs.join('|')) })
 await cb.close()
 
 // ---------------------------------------------------------------- WebKit（iPhone の Safari 相当）
 const wb = await webkit.launch()
+await sizeWalk(wb, 390, 844, '?lang=ko', { deviceScaleFactor: 2 })
 const wp = await open(wb, { hasTouch: true, isMobile: true, deviceScaleFactor: 2 })
 await t('WebKit: 2本指の touchmove を止める', async () => {
   const r = await wp.evaluate(() => { const e = new Event('touchmove', { cancelable: true, bubbles: true }); Object.defineProperty(e, 'touches', { value: [{}, {}] }); document.body.dispatchEvent(e); return e.defaultPrevented })

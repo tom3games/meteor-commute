@@ -145,14 +145,29 @@ const T = {
     statL3: 'Burned', suitWord: ['OK', 'Scorched', 'No jacket', 'No shirt', 'Underwear']
   }
 }
-let lang = store.get('met.lang') || ((navigator.language || 'ja').startsWith('ja') ? 'ja' : 'en')
+// 言語: ?lang=ko などで固定して開ける。無ければ保存値、無ければ端末の言語（2026-12-02 韓国語版）。韓国語の文は ko.js（日本語を鍵にした辞書）から作る
+if (window.MCKO_FROM) T.ko = window.MCKO_FROM(T.ja, T.en)
+const LANGS = T.ko ? ['ja', 'en', 'ko'] : ['ja', 'en'], LANG_LABEL = { ja: 'JA', en: 'EN', ko: '한국' }
+let lang = (() => { const q = (new URLSearchParams(location.search).get('lang') || '').slice(0, 2), v = store.get('met.lang'), n = (navigator.language || 'ja').toLowerCase(); return LANGS.includes(q) ? q : LANGS.includes(v) ? v : n.startsWith('ja') ? 'ja' : n.startsWith('ko') && T.ko ? 'ko' : 'en' })()
+globalThis.__mcLang = lang   // 店の看板（facade.js）は開いた時の言語で作る
+// 言語: ボタンで3つの一覧を開いて選ぶ。外を押すと閉じ、その1回は下に通さない（2026-12-02）
+const LANG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;flex:none;vertical-align:middle"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>'
+function langMenu(open) { const m = document.getElementById('langMenu'), b = document.getElementById('btnLang'); m.hidden = !open; b.setAttribute('aria-expanded', String(open)); if (!open) return; const r = b.getBoundingClientRect(), mh = m.offsetHeight, mw = m.offsetWidth; let top = r.bottom + 6; if (top + mh > innerHeight - 4) top = Math.max(4, r.top - mh - 6); m.style.top = Math.round(top) + 'px'; if (r.right - mw < 4) { m.style.left = Math.round(Math.max(4, r.left)) + 'px'; m.style.right = 'auto' } else { m.style.right = Math.max(4, Math.round(innerWidth - r.right)) + 'px'; m.style.left = 'auto' } }
+function langButton() { document.getElementById('btnLang').innerHTML = LANG_ICON + LANG_LABEL[lang]; document.querySelectorAll('#langMenu [data-l]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.l === lang))) }
+function bindLangMenu(pick) {
+  document.getElementById('btnLang').addEventListener('click', e => { e.stopPropagation(); langMenu(document.getElementById('langMenu').hidden) })
+  document.querySelectorAll('#langMenu [data-l]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); langMenu(false); pick(b.dataset.l) }))
+  const shut = e => { const m = document.getElementById('langMenu'); if (m.hidden || e.target.closest('#langMenu,#bLang')) return; if (e.type === 'click') langMenu(false); e.preventDefault(); e.stopPropagation() }
+  for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'click']) document.addEventListener(ev, shut, { capture: true, passive: false })
+}
 const t = k => T[lang][k]
 const touchMode = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
 document.body.classList.toggle('is-touch', touchMode)
 function applyLang() {
   document.documentElement.lang = lang
   for (const el of document.querySelectorAll('[data-t]')) { const v = t(el.dataset.t); if (typeof v === 'string') el.textContent = v }
-  $('btnHow').setAttribute('aria-label', t('how'))
+  $('btnHow').setAttribute('aria-label', t('how')); langButton(); { const a = document.querySelector('a[href="privacy.html"]'); if (a) a.textContent = lang === 'ko' ? '개인정보 처리방침 / Privacy' : 'プライバシー / Privacy' }
+  if (lang === 'ko' && document.fonts && document.fonts.load) ['900 20px "Gothic A1"', '700 20px "Gaegu"'].forEach(f => document.fonts.load(f, '가').then(() => { signs && signs.redraw() }).catch(() => {}))
   $('howList').innerHTML = t('howItems').map((s, i) => `<li data-n="${lang === 'ja' ? '一二三'[i] + '、' : (i + 1) + '.'}"><span>${s}</span></li>`).join('')
   $('howKeys').textContent = touchMode ? '' : t('keysPc')
   $('btnMute').textContent = Snd.muted ? t('muteOff') : t('muteOn')
@@ -280,16 +295,16 @@ const signs = (() => {
   const htex = new THREE.CanvasTexture(hc); htex.colorSpace = THREE.SRGBColorSpace
   const hSign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), new THREE.MeshStandardMaterial({ map: htex })); hSign.position.set(sp.cx + sp.hw + 0.03, sp.y1 - 0.8, sp.cz); hSign.rotation.y = Math.PI / 2; scene.add(hSign)
   function redraw() {
-    let x = oc.getContext('2d'); x.fillStyle = '#1b2233'; x.fillRect(0, 0, 1024, 192); x.fillStyle = '#f5f2ea'; x.font = '900 110px "M PLUS 1p", "BIZ UDPGothic", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t('officeName'), 512, 100); otex.needsUpdate = true
-    x = sc.getContext('2d'); x.fillStyle = '#f5f2ea'; x.fillRect(0, 0, 1024, 150); x.fillStyle = '#1b2233'; x.font = '96px "BIZ UDPGothic", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t('stationName'), 512, 80)
-    x.fillStyle = '#111'; x.fillRect(0, 150, 1024, 234); x.fillStyle = '#ff9a1f'; x.font = 'bold 110px "BIZ UDPGothic", sans-serif'; x.fillText(t('stationBoard'), 512, 270); stex.needsUpdate = true
-    x = hc.getContext('2d'); x.fillStyle = '#5b3a26'; x.fillRect(0, 0, 512, 128); x.fillStyle = '#f5f2ea'; x.font = '70px "Klee One", serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t('homeName'), 256, 66); htex.needsUpdate = true
-    x = gc.getContext('2d'); x.fillStyle = '#8b2a22'; x.fillRect(0, 0, 1024, 160); x.fillStyle = '#f7e9c8'; x.font = '900 104px "M PLUS 1p", "BIZ UDPGothic", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t('arcadeName'), 512, 86); gtex.needsUpdate = true
-    x = tc.getContext('2d'); x.fillStyle = '#2f6b4a'; x.fillRect(0, 0, 1024, 160); x.fillStyle = '#f5f2ea'; x.font = '900 100px "M PLUS 1p", "BIZ UDPGothic", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t('townName'), 512, 86); ttex.needsUpdate = true
+    let x = oc.getContext('2d'); x.fillStyle = '#1b2233'; x.fillRect(0, 0, 1024, 192); x.fillStyle = '#f5f2ea'; x.font = '900 110px "M PLUS 1p", "BIZ UDPGothic", "Gothic A1", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t('officeName'), 512, 100); otex.needsUpdate = true
+    x = sc.getContext('2d'); x.fillStyle = '#f5f2ea'; x.fillRect(0, 0, 1024, 150); x.fillStyle = '#1b2233'; x.font = '96px "BIZ UDPGothic", "Gothic A1", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t('stationName'), 512, 80)
+    x.fillStyle = '#111'; x.fillRect(0, 150, 1024, 234); x.fillStyle = '#ff9a1f'; x.font = 'bold 110px "BIZ UDPGothic", "Gothic A1", sans-serif'; x.fillText(t('stationBoard'), 512, 270); stex.needsUpdate = true
+    x = hc.getContext('2d'); x.fillStyle = '#5b3a26'; x.fillRect(0, 0, 512, 128); x.fillStyle = '#f5f2ea'; x.font = '70px "Klee One", "Gaegu", serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t('homeName'), 256, 66); htex.needsUpdate = true
+    x = gc.getContext('2d'); x.fillStyle = '#8b2a22'; x.fillRect(0, 0, 1024, 160); x.fillStyle = '#f7e9c8'; x.font = '900 104px "M PLUS 1p", "BIZ UDPGothic", "Gothic A1", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t('arcadeName'), 512, 86); gtex.needsUpdate = true
+    x = tc.getContext('2d'); x.fillStyle = '#2f6b4a'; x.fillRect(0, 0, 1024, 160); x.fillStyle = '#f5f2ea'; x.font = '900 100px "M PLUS 1p", "BIZ UDPGothic", "Gothic A1", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t('townName'), 512, 86); ttex.needsUpdate = true
     x = vc.getContext('2d'); x.fillStyle = '#0d1016'; x.fillRect(0, 0, 512, 1024); x.fillStyle = '#d8262a'; x.fillRect(0, 0, 512, 210); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'
-    x.font = '900 120px "M PLUS 1p", "BIZ UDPGothic", sans-serif'; x.fillText(t('breaking'), 256, 110)
-    x.font = '900 96px "M PLUS 1p", "BIZ UDPGothic", sans-serif'; t('screenLines').forEach((l, i) => x.fillText(l, 256, 360 + i * 150))
-    x.fillStyle = '#ffcf3a'; x.font = 'bold 64px "BIZ UDPGothic", sans-serif'; x.fillText(t('screenFoot'), 256, 930); vtex.needsUpdate = true
+    x.font = '900 120px "M PLUS 1p", "BIZ UDPGothic", "Gothic A1", sans-serif'; x.fillText(t('breaking'), 256, 110)
+    x.font = '900 96px "M PLUS 1p", "BIZ UDPGothic", "Gothic A1", sans-serif'; t('screenLines').forEach((l, i) => x.fillText(l, 256, 360 + i * 150))
+    x.fillStyle = '#ffcf3a'; x.font = 'bold 64px "BIZ UDPGothic", "Gothic A1", sans-serif'; x.fillText(t('screenFoot'), 256, 930); vtex.needsUpdate = true
   }
   if (document.fonts) document.fonts.ready.then(() => { redraw(); shopSigns && shopSigns.redraw() })
   return { redraw, station: sg, setClock }
@@ -399,8 +414,8 @@ const shopSigns = (() => {
       const name = L === 'tailor' ? t('tailorName')[q.ti >= 0 ? COM.tailors[q.ti].name : 0] : L === 'konbini' ? t('konbiniName') : t('cleanerName')
       x.fillStyle = L === 'tailor' ? '#1b2233' : L === 'cleaner' ? '#2d6fb8' : '#f6f6f2'; x.fillRect(0, 0, 512, 128)
       x.fillStyle = L === 'tailor' ? '#e7cf8a' : L === 'cleaner' ? '#fff' : '#2f7a4a'
-      x.font = `900 ${lang === 'ja' ? 76 : 64}px "M PLUS 1p", "BIZ UDPGothic", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'
-      let px = lang === 'ja' ? 76 : 64; while (x.measureText(name).width > 480 && px > 30) { px -= 4; x.font = `900 ${px}px "M PLUS 1p", "BIZ UDPGothic", sans-serif` }
+      x.font = `900 ${lang === 'ja' ? 76 : 64}px "M PLUS 1p", "BIZ UDPGothic", "Gothic A1", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'
+      let px = lang === 'ja' ? 76 : 64; while (x.measureText(name).width > 480 && px > 30) { px -= 4; x.font = `900 ${px}px "M PLUS 1p", "BIZ UDPGothic", "Gothic A1", sans-serif` }
       x.fillText(name, 256, 68); q.tx.needsUpdate = true
     }
   }
@@ -779,7 +794,7 @@ function showResult() {
     : v.status === 'ontime' ? (v.near >= 8 ? C.ontimeNear : C.ontime) : v.status === 'verylate' ? C.verylate : v.hits >= 3 ? C.lateHits : v.near >= 8 ? C.lateNear : C.late
   const d0 = new Date()
   const late = v.status === 'late' || v.status === 'verylate'
-  const arrive = v.status === 'dayoff' ? (ja ? '休み' : 'Off') : v.arr == null ? (ja ? '来ず' : '—') : fmtClock(v.arr)
+  const arrive = v.status === 'dayoff' ? (ja ? '休み' : lang === 'ko' ? '휴무' : 'Off') : v.arr == null ? (ja ? '来ず' : lang === 'ko' ? '안 옴' : '—') : fmtClock(v.arr)
   const sub = v.status === 'early' ? L.sub.early(Math.floor((DEADLINE - v.arr) / 60)) : v.status === 'ontime' ? L.sub.ontime() : late ? L.sub[v.status](v.lateMin) : ''
   if (v.status === 'arrest') return showArrestResult(v, L, ja)
   const d = {
@@ -796,8 +811,8 @@ function showResult() {
   if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => mode === 'result' && drawCard($('slip'), d))
   const good = v.status === 'early' || v.status === 'ontime' || v.status === 'dayoff' || st === 'pardon'
   sfx(good ? 'win' : late ? 'meh' : 'lose', { vol: 0.8 })
-  const head = `${L.titles[v.status]}「${L.stamps[st]}」 ${arrive}`
-  $('btnPost').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(L.postText(v, head)) + '&url=' + encodeURIComponent(URL_) + '&hashtags=' + encodeURIComponent(ja ? '隕石の日でも出社する' : 'MeteorCommute')
+  const head = lang === 'ko' ? `${L.titles[v.status]} “${L.stamps[st]}” ${arrive}` : `${L.titles[v.status]}「${L.stamps[st]}」 ${arrive}`
+  $('btnPost').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(L.postText(v, head)) + '&url=' + encodeURIComponent(URL_) + '&hashtags=' + encodeURIComponent(ja ? '隕石の日でも出社する' : lang === 'ko' ? '운석날에도출근' : 'MeteorCommute')
   $('touch').classList.add('hidden')
   show('result')
   window.__lastVerdict = { ...v, stamp: L.stamps[st], title: L.titles[v.status], comment }
@@ -816,8 +831,8 @@ function showArrestResult(v, L, ja) {
   drawCard($('slip'), d)
   if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => mode === 'result' && drawCard($('slip'), d))
   sfx('lose', { vol: 0.8 })
-  const head = `${L.arrestTitle}「${L.arrestStamp}」 ${d.arrive}`
-  $('btnPost').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(L.postText(v, head)) + '&url=' + encodeURIComponent(URL_) + '&hashtags=' + encodeURIComponent(ja ? '隕石の日でも出社する' : 'MeteorCommute')
+  const head = lang === 'ko' ? `${L.arrestTitle} “${L.arrestStamp}” ${d.arrive}` : `${L.arrestTitle}「${L.arrestStamp}」 ${d.arrive}`
+  $('btnPost').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(L.postText(v, head)) + '&url=' + encodeURIComponent(URL_) + '&hashtags=' + encodeURIComponent(ja ? '隕石の日でも出社する' : lang === 'ko' ? '운석날에도출근' : 'MeteorCommute')
   $('touch').classList.add('hidden')
   show('result')
   window.__lastVerdict = { ...v, stamp: L.arrestStamp, title: L.arrestTitle, comment: L.arrestComment }
@@ -828,7 +843,7 @@ $('btnStart').onclick = () => startRun()
 $('btnAgain').onclick = () => startRun()
 $('btnHow').onclick = () => { Snd.init(); show('how') }
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => show('title')
-$('btnLang').onclick = () => { lang = lang === 'ja' ? 'en' : 'ja'; store.set('met.lang', lang); applyLang() }
+bindLangMenu(l => { lang = l; store.set('met.lang', lang); applyLang() })
 $('btnMute').onclick = () => { Snd.init(); Snd.setMute(!Snd.muted); store.set('met.mute', Snd.muted ? '1' : '0'); applyLang() }
 $('btnPause').onclick = () => setPause(true)
 $('btnResume').onclick = () => setPause(false)
@@ -1075,7 +1090,7 @@ function senpaiTick(dt) {
 }
 
 // ---------------------------------------------------------------- 検証用の窓口
-window.meteor = {
+window.meteor = { T,
   get mode() { return mode }, log, get hitStop() { return hitStop }, get flashA() { return flashA }, get fovKick() { return fovKick }, get slowT() { return slowT }, get redA() { return redA },
   get me() { return me }, get run() { return run }, get demo() { return demo }, get street() { return street }, world, camera, touchMode, cam, renderer, view, COM, SKY, RUN,
   start: (seed, opt) => startRun(seed, opt), toTitle, showResult, setLang: l => { lang = l; applyLang() }, get lang() { return lang },

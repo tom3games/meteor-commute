@@ -188,3 +188,6 @@ body.chased #redflash{opacity:1!important;background:radial-gradient(ellipse at 
 .result-actions .go{min-width:0;flex:1}
 .xBtn{flex:none;width:54px;aspect-ratio:1;display:grid;place-items:center;background:#000;border:1px solid rgba(255,255,255,.35);border-radius:6px}
 .xBtn svg{width:24px;height:24px}
+/* 韓国語: 日本語のフォントにハングルが無いので、韓国語のフォントを先に（2026-12-02） */
+:root:lang(ko){--hand:'Gaegu','Apple SD Gothic Neo',sans-serif;--title:'Black Han Sans','Apple SD Gothic Neo',sans-serif;--sans:'Gothic A1','Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+:lang(ko) body{word-break:keep-all}
